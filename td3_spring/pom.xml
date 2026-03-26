@@ -9,8 +9,6 @@
     <artifactId>td3_spring</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <packaging>jar</packaging>
-
-    <!-- Parent Spring Boot OBLIGATOIRE -->
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
@@ -23,7 +21,6 @@
     </properties>
 
     <dependencies>
-        <!-- Dépendance principale Spring Web → donne accès à RestController, ResponseEntity, etc. -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
