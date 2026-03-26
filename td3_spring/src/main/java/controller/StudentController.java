@@ -1,46 +1,55 @@
 package controller;
 
+import exception.BadRequestException;
 import model.Student;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import service.StudentService;
+import validator.StudentValidator;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @RestController
 public class StudentController {
 
-    List<Student> studentsInMemory = new ArrayList<>();
+    private final StudentService studentService;
+    private final StudentValidator studentValidator;
 
-    // A.b) POST /students
+    public StudentController(StudentService studentService) {
+        this.studentService = studentService;
+        this.studentValidator = new StudentValidator();
+    }
+
     @PostMapping("/students")
-    public ResponseEntity<?> createStudents(
-            @RequestBody List<Student> newStudents) {
+    public ResponseEntity<?> createStudents(@RequestBody List<Student> newStudents) {
         try {
+            studentValidator.validate(newStudents);
 
-            studentsInMemory.addAll(newStudents);
+            List<Student> allStudents = studentService.addStudents(newStudents);
 
             return ResponseEntity
-                    .status(HttpStatus.CREATED)
+                    .status(HttpStatus.CREATED)            // 201
                     .header("Content-Type", "application/json")
-                    .body(studentsInMemory);
+                    .body(allStudents);
+
+        } catch (BadRequestException e) {
+            return ResponseEntity
+                    .status(HttpStatus.BAD_REQUEST)
+                    .header("Content-Type", "text/plain")
+                    .body(e.getMessage());
 
         } catch (Exception e) {
             return ResponseEntity
                     .status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .header("Content-Type", "text/plain")
-                    .body("Internal server error: " + e.getMessage());
+                    .body("An internal server error occurred: " + e.getMessage());
         }
     }
-
-    // A.c) GET /students
     @GetMapping("/students")
     public ResponseEntity<?> getStudents(
             @RequestHeader(value = "Accept", required = false) String acceptHeader) {
         try {
-
-            // Accept absent → 400
             if (acceptHeader == null || acceptHeader.isBlank()) {
                 return ResponseEntity
                         .status(HttpStatus.BAD_REQUEST)
@@ -48,15 +57,17 @@ public class StudentController {
                         .body("Header 'Accept' is required");
             }
 
+            List<Student> students = studentService.getAllStudents();
+
             if (acceptHeader.equals("application/json")) {
                 return ResponseEntity
                         .status(HttpStatus.OK)
                         .header("Content-Type", "application/json")
-                        .body(studentsInMemory);
+                        .body(students);
 
             } else if (acceptHeader.equals("text/plain")) {
                 StringBuilder sb = new StringBuilder();
-                for (Student s : studentsInMemory) {
+                for (Student s : students) {
                     sb.append(s.reference())
                             .append(" - ")
                             .append(s.firstName())
@@ -70,19 +81,17 @@ public class StudentController {
                         .body(sb.toString());
 
             } else {
-                // Valeur non supportée → 501
                 return ResponseEntity
                         .status(HttpStatus.NOT_IMPLEMENTED)
                         .header("Content-Type", "text/plain")
-                        .body("Accept value '" + acceptHeader + "' is not supported. "
-                                + "Use 'text/plain' or 'application/json'");
+                        .body("Accept header value '" + acceptHeader + "' is not supported. Use 'text/plain' or 'application/json'");
             }
 
         } catch (Exception e) {
             return ResponseEntity
                     .status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .header("Content-Type", "text/plain")
-                    .body("Internal server error: " + e.getMessage());
+                    .body("An internal server error occurred: " + e.getMessage());
         }
     }
 }
